@@ -1,0 +1,8 @@
+{
+  "name": "B-Day Magic & Memories",
+  "description": "An interactive birthday card generator and memory vault. Create AI-powered personalized cards with custom illustrations, heartfelt messages, and text-to-speech wishes, plus a beautiful gallery to store precious birthday memories.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
