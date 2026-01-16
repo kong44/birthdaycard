@@ -17,6 +17,48 @@ const App: React.FC = () => {
     };
   });
 
+  // Check for shared card in URL on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cardParam = params.get('card');
+    if (cardParam) {
+      try {
+        const decoded = JSON.parse(decodeURIComponent(atob(cardParam)));
+        setState(prev => ({
+          ...prev,
+          view: 'card',
+          cardData: decoded
+        }));
+        
+        // Optionally trigger asset regeneration if they were missing
+        if (!decoded.voiceUrl || !decoded.generatedImageUrl) {
+           handleRegenerateAssets(decoded);
+        }
+      } catch (err) {
+        console.error("Failed to decode shared card:", err);
+      }
+    }
+  }, []);
+
+  const handleRegenerateAssets = async (data: BirthdayCardData) => {
+    try {
+      // Regenerate image and audio in the background for a better experience
+      const imageUrl = await generateBirthdayImage(data.recipientName, data.interests);
+      const ttsData = await generateBirthdayTTS(data.generatedMessage || "Happy Birthday!");
+      
+      setState(prev => ({
+        ...prev,
+        cardData: prev.cardData ? {
+          ...prev.cardData,
+          generatedImageUrl: imageUrl || undefined,
+          voiceUrl: ttsData
+        } : null
+      }));
+    } catch (err) {
+      console.warn("Could not regenerate background assets for shared card", err);
+    }
+  };
+
   useEffect(() => {
     localStorage.setItem('birthday_memories', JSON.stringify(state.memories));
   }, [state.memories]);
@@ -33,7 +75,6 @@ const App: React.FC = () => {
       );
       
       const imageUrl = await generateBirthdayImage(data.recipientName, data.interests);
-      
       const ttsData = await generateBirthdayTTS(message || "Happy Birthday!");
 
       setState(prev => ({

@@ -11,6 +11,7 @@ const BirthdayCard: React.FC<Props> = ({ data }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioSource, setAudioSource] = useState<AudioBufferSourceNode | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const playVoice = async () => {
     if (!data.voiceUrl || isPlaying) return;
@@ -29,6 +30,26 @@ const BirthdayCard: React.FC<Props> = ({ data }) => {
       console.error("Audio playback error:", err);
       setIsPlaying(false);
     }
+  };
+
+  const handleShare = () => {
+    // We only share the text content to keep the URL short
+    const shareData = {
+      recipientName: data.recipientName,
+      age: data.age,
+      relationship: data.relationship,
+      interests: data.interests,
+      vibe: data.vibe,
+      generatedMessage: data.generatedMessage
+    };
+    
+    const encoded = btoa(encodeURIComponent(JSON.stringify(shareData)));
+    const shareUrl = `${window.location.origin}${window.location.pathname}?card=${encoded}`;
+    
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   useEffect(() => {
@@ -55,12 +76,16 @@ const BirthdayCard: React.FC<Props> = ({ data }) => {
             </h1>
             <p className="text-white/90 text-xl font-medium mb-6">You're {data.age} today!</p>
             
-            {data.generatedImageUrl && (
+            {data.generatedImageUrl ? (
               <img 
                 src={data.generatedImageUrl} 
                 alt="Birthday Illustration" 
                 className="w-48 h-48 mx-auto rounded-full border-4 border-white shadow-xl object-cover mb-4"
               />
+            ) : (
+              <div className="w-48 h-48 mx-auto rounded-full border-4 border-white shadow-xl bg-white/20 flex items-center justify-center mb-4">
+                 <i className="fa-solid fa-gift text-5xl text-white"></i>
+              </div>
             )}
             
             <p className="text-white font-bold animate-bounce mt-4">Tap to Open Magic ✨</p>
@@ -76,18 +101,31 @@ const BirthdayCard: React.FC<Props> = ({ data }) => {
             "{data.generatedMessage}"
           </p>
 
-          {data.voiceUrl && (
+          <div className="flex flex-col gap-3 w-full">
+            {data.voiceUrl && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playVoice();
+                }}
+                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition shadow-md ${isPlaying ? 'bg-pink-300' : 'bg-pink-500 hover:bg-pink-600'}`}
+              >
+                <i className={`fa-solid ${isPlaying ? 'fa-volume-high animate-pulse' : 'fa-play'}`}></i>
+                {isPlaying ? 'Listening...' : 'Hear the Wish'}
+              </button>
+            )}
+
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                playVoice();
+                handleShare();
               }}
-              className={`flex items-center gap-2 px-6 py-2 rounded-full font-bold text-white transition shadow-md ${isPlaying ? 'bg-pink-300' : 'bg-pink-500 hover:bg-pink-600'}`}
+              className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-pink-600 border-2 border-pink-100 hover:bg-pink-50 transition shadow-sm ${copied ? 'bg-green-50 border-green-200 text-green-600' : ''}`}
             >
-              <i className={`fa-solid ${isPlaying ? 'fa-volume-high animate-pulse' : 'fa-play'}`}></i>
-              {isPlaying ? 'Listening...' : 'Hear the Wish'}
+              <i className={`fa-solid ${copied ? 'fa-check' : 'fa-share-nodes'}`}></i>
+              {copied ? 'Link Copied!' : 'Copy Magic Link'}
             </button>
-          )}
+          </div>
 
           <div className="mt-8 flex gap-3">
              <span className="text-2xl">🎁</span>
